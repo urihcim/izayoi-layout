@@ -252,7 +252,7 @@ def _cmd_optimize(args) -> None:
         else:
             trigrams = text_unit_trigrams(source, cfg.spec)
     annealer = Annealer(cfg, us, cost, init, free, trigrams)
-    pos, best = annealer.run()
+    pos, best = annealer.run(t0=args.t0, t1=args.t1)
     layout = annealer.to_layout(pos, args.output.stem)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     origin = f", init={args.init}" if args.init else ""
@@ -323,6 +323,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--iterations", type=int)
     p.add_argument("--restarts", type=int)
     p.add_argument("--seed", type=int)
+    p.add_argument(
+        "--t0",
+        type=float,
+        default=0.5,
+        help="焼きなましの初めの温度（--init から詰めるときは下げる）",
+    )
+    p.add_argument("--t1", type=float, default=0.0005, help="焼きなましの終わりの温度")
     p.add_argument("--init", type=Path, help="この配列を初期配置にして探索する")
     p.add_argument(
         "--free",
