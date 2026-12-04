@@ -104,6 +104,9 @@ units = ["き", "し", "ち", "に", "ひ", "み", "り"]
 triggers = ["ゃ", "ゅ", "ょ"]
 postfix = true
 preferred = ["ふぁ", "ふぃ", "ふぇ", "ふぉ", "ふゅ"]
+# preferred の規則の 2 打（シフトを省略した直前の文字のキーと拗音キー）を、同じ指の別のキーにしない
+# （同じキーの連打はよい。draft-s25 で ふぃ が A→Q と左小指の連続になり、打ちづらかった）
+preferred_other_finger = true
 
 [optimize]
 iterations = 600000  # 1 回の探索の試行回数（20 万回では seed ごとの差が大きい）

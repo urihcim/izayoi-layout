@@ -12,7 +12,7 @@ import numpy as np
 
 from .constraints import ConstraintError, Constraints, aligned_slot, assign
 from .evaluate import Spec, UnitStats, composites_from_postfix, omission_composites
-from .keyboard import KEY_INDEX, CostModel
+from .keyboard import KEY_INDEX, KEY_INFO, CostModel
 from .layout import (
     KEYS,
     ROWS,
@@ -47,6 +47,8 @@ class Config:
     omit_postfix: bool
     omit_overridable: list[str]
     omit_preferred: list[str]
+    # The two strokes of a preferred rule (prefix omitted) use different fingers.
+    omit_preferred_fingers: bool
     iterations: int
     restarts: int
     seed: int
@@ -103,6 +105,9 @@ def load_config(path: str | Path) -> Config:
         omit_postfix=bool(cfg.get("shift_omission", {}).get("postfix", False)),
         omit_overridable=list(cfg.get("shift_omission", {}).get("overridable", [])),
         omit_preferred=list(cfg.get("shift_omission", {}).get("preferred", [])),
+        omit_preferred_fingers=bool(
+            cfg.get("shift_omission", {}).get("preferred_other_finger", False)
+        ),
         iterations=int(opt.get("iterations", 200_000)),
         restarts=int(opt.get("restarts", 4)),
         seed=int(opt.get("seed", 0)),
@@ -162,6 +167,11 @@ class Annealer:
         self.pair_preferred = np.array(
             [cfg.postfix[t][b] in cfg.omit_preferred for b, t in pairs], dtype=bool
         )
+        # The trigger unit of each pair, for preferred rules that need two fingers.
+        self.pair_trigger_unit = np.array(
+            [self.units.index(t) if t in self.units else -1 for _, t in pairs], dtype=int
+        )
+        self.check_fingers = cfg.omit_preferred_fingers and bool(self.pair_preferred.any())
         # Whether each unit has a rule for each trigger that a postfix omission may not
         # override (rules whose replacement is in omit_overridable give way).
         self.rule_blocks = self.rule_rank != NO_RULE
@@ -214,6 +224,7 @@ class Annealer:
 
         # Whether a unit on the slot is typed with a single stroke.
         self.single = np.array([layer == "base" for layer, _ in self.slots])
+        self.key_finger = np.array([k.finger for k in KEY_INFO])
         # Key without prefix, used by shadow units.
         self.key_only = np.array([KEY_INDEX[k] for _, k in self.slots], dtype=int)
         self.key_only_cost = cost.effort[self.key_only]
@@ -340,13 +351,20 @@ class Annealer:
     ) -> int:
         """Omission units on a prefix slot whose base key is empty, missing or another one,
         plus the postfix rules that the shift omissions override, plus the preferred postfix
-        rules whose prefix cannot be omitted, plus the units of a distinct_keys group that
-        share a key with another unit of the group."""
+        rules whose prefix cannot be omitted (or, with preferred_other_finger, that are typed
+        with two keys of one finger), plus the units of a distinct_keys group that share a key with
+        another unit of the group."""
         if occupant is None:
             occupant = self._occupant(pos)
         if omitted is None:
             omitted = self.pair_omitted(pos, occupant)
         preferred = int((self.pair_preferred & ~omitted).sum())
+        if self.check_fingers:
+            kb = self.key_only[pos[self.pair_src]]
+            kt = self.key_only[pos[self.pair_trigger_unit]]
+            # The same key twice is fine; another key on the same finger is not.
+            same = (self.key_finger[kb] == self.key_finger[kt]) & (kb != kt)
+            preferred += int((self.pair_preferred & omitted & same).sum())
         for group in self.distinct:
             keys = self.key_only[pos[group]]
             preferred += len(keys) - len(np.unique(keys))

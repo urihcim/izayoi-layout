@@ -170,3 +170,17 @@ def test_distinct_keys_violations():
         "い・き が同じキー（s）にある"
     ]
     assert c.violations({"い": ("base", "s"), "き": ("k", "l")}, SLOTS, LAYERS) == []
+
+
+def test_preferred_other_finger_violation():
+    from pathlib import Path
+
+    from izayoi.cli import _violations
+    from izayoi.layout import load
+
+    root = Path(__file__).parent.parent
+    cfg = load_config(root / "config" / "optimize.toml")
+    cfg.omit_preferred_fingers = True
+    # draft-s25: へ on K+A, ゃ on Q, so ふぃ is A then Q (left pinky twice)
+    problems = _violations(load(root / "candidates" / "draft-s25.toml"), cfg)
+    assert "ふぃ を同じ指の別のキーで打つ（AQ）" in problems

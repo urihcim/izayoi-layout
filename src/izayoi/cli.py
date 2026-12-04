@@ -219,7 +219,29 @@ def _violations(layout, cfg) -> list[str]:
     problems = [f"{u} が置かれていない" for u in cfg.units if u not in placement]
     placed = {u: s for u, s in placement.items() if u in cfg.units}
     problems += layout.omission_rules()[1]
+    if cfg.omit_preferred_fingers:
+        problems += _same_finger_preferred(layout, cfg.omit_preferred)
     return problems + cfg.constraints.violations(placed, cfg.slots, cfg.layers)
+
+
+def _same_finger_preferred(layout, preferred: list[str]) -> list[str]:
+    """Preferred postfix outputs whose two-stroke ways of typing all use two keys of one finger."""
+    from .keyboard import KEY_INDEX, KEY_INFO
+
+    two: dict[str, list[str]] = {}
+    for seq, (_, after) in layout.postfix_sequences().items():
+        if after in preferred and len(seq) == 2:
+            two.setdefault(after, []).append(seq)
+    out = []
+    for after, seqs in two.items():
+        # The same key twice is fine; another key on the same finger is not.
+        if all(
+            seq[0] != seq[1]
+            and KEY_INFO[KEY_INDEX[seq[0]]].finger == KEY_INFO[KEY_INDEX[seq[1]]].finger
+            for seq in seqs
+        ):
+            out.append(f"{after} を同じ指の別のキーで打つ（{'・'.join(s.upper() for s in seqs)}）")
+    return out
 
 
 def _cmd_optimize(args) -> None:
