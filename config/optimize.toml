@@ -221,10 +221,10 @@ in = ["base"]
 units = ["ま"]
 in = ["base"]
 
-# ・ は前置シフト面に置く（コーパスにないので、通常面を使わせない）
+# ・ は K＋Q か D＋P / D＋/ / D＋' に置く（コーパスにないので、場所を決めておく）
 [[constraints.area]]
 units = ["・"]
-in = ["d", "k"]
+in = ["k @q", "d @p/'"]
 
 # い段の清音は、どの面でもそれぞれ別のキーに置く（draft-s23 で い と き が同じキーで、違和感があった）
 [[constraints.distinct_keys]]
