@@ -164,6 +164,7 @@ def test_annealer_counts_preferred_postfix_without_omission():
     import random
 
     cfg = load_config(ROOT / "config" / "optimize.toml")
+    cfg.omit_preferred_fingers = False  # only the omission itself
     assert "ふぁ" in cfg.omit_preferred
     us = segment("ふぁいる、ふぃーるど\n", cfg.spec)
     plain = Annealer(dataclasses.replace(cfg, omit_preferred=[]), us, COST)
