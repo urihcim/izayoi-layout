@@ -27,6 +27,8 @@ N_KEYS = len(ALL_KEYS)
 
 # Fingers numbered 0..7 from left pinky to right pinky.
 COL_FINGER = (0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 7, 7)
+# The index fingers cover two columns each, so moving between their keys is easy.
+INDEX_FINGERS = (3, 4)
 # Finger 8 is the thumb, which is treated as belonging to neither hand.
 FINGER_NAMES = ("左小", "左薬", "左中", "左人", "右人", "右中", "右薬", "右小", "親指")
 
@@ -56,6 +58,7 @@ KEY_INFO = _keys()
 class CostModel:
     effort: np.ndarray  # (N_KEYS,)
     bigram: np.ndarray  # (N_KEYS, N_KEYS)
+    trigram: np.ndarray | None = None  # (N_KEYS,)*3; None if [trigram] has no weight
 
 
 def load_cost_model(path: str | Path) -> CostModel:
@@ -101,7 +104,9 @@ def load_cost_model(path: str | Path) -> CostModel:
                 dx = abs((b.col + offset[b.row]) - (a.col + offset[a.row]))
                 cost += cramp * max(0.0, 1.0 - dx)
             bigram[i, j] = cost
-    return CostModel(effort, bigram)
+    from .trigram import trigram_cost
+
+    return CostModel(effort, bigram, trigram_cost(cfg.get("trigram", {})))
 
 
 def classify_bigrams() -> dict[str, np.ndarray]:
