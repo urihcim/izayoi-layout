@@ -223,3 +223,13 @@ def test_ahk_sends_vu_as_katakana():
     assert "ゔ" not in script
     # the postfix rules keep matching the katakana output (ヴ＋ゃ → ヴぁ)
     assert '"ヴ", "ヴぁ"' in script
+
+
+def test_ahk_keeps_small_kana_after_yoon():
+    layout = load(Path(__file__).parent.parent / "candidates" / "draft-s37.toml")
+    script = ahk.generate(layout)
+    # ゃ then ゃ types 「 (a symbol) ...
+    assert '"ゃ", Map(\n            "ゃ", "1",' in script
+    # ... but not right after a kana that ゃ makes a sound with (しゃ then ゃ)
+    assert 'and state.prev != "" and InStr(yoonHeads, state.prev)' in script
+    assert 'static yoonHeads := "きぎしじちぢにひびぴみりてでふヴ"' in script

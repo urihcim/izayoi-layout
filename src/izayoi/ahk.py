@@ -19,6 +19,11 @@ Digit keys that are postfix triggers (○ then 1 → ①) are hotkeys under a #H
 that holds only right after an output with a rule for that digit, so they type
 digits as usual everywhere else.
 
+A small ゃ ゅ ょ that makes a sound with the kana before it (しゃ, てゅ) is not the
+preceding output of a postfix rule that types a symbol, so しゃ then ゃ stays しゃゃ
+even when ゃ then ゃ types 「. Rules that type kana still apply (しゅ then ゃ is
+し + ふぃ when ゅ ゃ types ふぃ by omitting the shift of ほ).
+
 Kana that the IME cannot convert are sent as katakana (ゔ → ヴ). The replacement
 is applied to every string in the script, so the postfix rules still match the
 output they replace.
@@ -31,6 +36,10 @@ from .layout import KEYS, RAW_TRIGGERS, SOLO, Layout
 CONDITION = "izayoiCondition"
 DEFAULT_CONDITION = "izayoiKanaInput"
 
+
+SMALL_YOON = "ゃゅょ"
+# 直後の ゃ ゅ ょ と組んで音になるかな（い段と、てゅ でゅ ふゅ ゔゅ）
+YOON_HEADS = "きぎしじちぢにひびぴみりてでふゔ"
 
 # かなのまま送ると IME で変換できない文字は、カタカナで送る
 OUTPUT_KANA = str.maketrans({"ゔ": "ヴ"})
@@ -72,6 +81,10 @@ def _static(name: str, value: list[str]) -> list[str]:
     return lines + value[1:]
 
 
+def _is_kana(s: str) -> bool:
+    return all("ぁ" <= c <= "ゖ" or c in "ゝゞー" for c in s)
+
+
 def _hotstring_key(key: str) -> str:
     # ";" right after "::" is not a comment; only "`" and ":" need escaping.
     return key.replace("`", "``").replace(":", "`:")
@@ -81,6 +94,12 @@ def generate(layout: Layout) -> str:
     layers = {name: layout.layers[name] for name in ["base", *layout.prefix_keys]}
     solo = layout.layers.get(SOLO, {})
     postfix, _ = layout.effective_postfix()
+    # 記号を出す規則のうち、直前の文字が小書きのもの（音になった小書きの後では使わない）
+    symbol_rules = {
+        t: {b: "1" for b, r in rules.items() if b in SMALL_YOON and not _is_kana(r)}
+        for t, rules in postfix.items()
+    }
+    symbol_rules = {t: r for t, r in symbol_rules.items() if r}
     outputs = set(layout.sequences().values())
     raw = {t: r for t, r in postfix.items() if t in RAW_TRIGGERS and t not in outputs}
     # a raw trigger types itself
@@ -143,9 +162,9 @@ def generate(layout: Layout) -> str:
         "; 直前に打ったキー（A_PriorKey）が、状態を残したキーでなければ状態を捨てる",
         "izayoiState()",
         "{",
-        '    static state := {pending: "", last: "", key: ""}',
+        '    static state := {pending: "", last: "", prev: "", key: ""}',
         '    if (state.key != "" and GetKeySC(A_PriorKey) != GetKeySC(state.key)) {',
-        '        state.pending := "", state.last := "", state.key := ""',
+        '        state.pending := "", state.last := "", state.prev := "", state.key := ""',
         "    }",
         "    return state",
         "}",
@@ -182,6 +201,15 @@ def generate(layout: Layout) -> str:
         *_static("layers", _nested_map(layers, "    ")),
         "    ; 後置シフト: トリガーの文字 → {直前の文字: 置き換え後}",
         *_static("postfix", _nested_map(postfix, "    ")),
+        *(
+            [
+                "    ; 記号を出す規則で、直前の小書きが前のかなと音になっているときは使わないもの",
+                *_static("symbolRules", _nested_map(symbol_rules, "    ")),
+                f"    static yoonHeads := {_str(YOON_HEADS)}",
+            ]
+            if symbol_rules
+            else ['    static symbolRules := Map(), yoonHeads := ""']
+        ),
         "    state := izayoiState()",
         "    state.key := key",
         '    if (state.pending != "") {',
@@ -202,14 +230,16 @@ def generate(layout: Layout) -> str:
         "    before := state.last",
         '    if (text == "") {',
         '        izayoiReplace(StrLen(shown), "")',
-        '        state.last := ""',
-        "    } else if (postfix.Has(text) and postfix[text].Has(before)) {",
+        '        state.last := "", state.prev := ""',
+        "    } else if (postfix.Has(text) and postfix[text].Has(before)",
+        "            and !(symbolRules.Has(text) and symbolRules[text].Has(before)",
+        '            and state.prev != "" and InStr(yoonHeads, state.prev))) {',
         "        ; 置き換えた文字にはさらに後置シフトをかけない",
         "        izayoiReplace(StrLen(shown) + StrLen(before), postfix[text][before])",
-        '        state.last := ""',
+        '        state.last := "", state.prev := ""',
         "    } else {",
         "        izayoiReplace(StrLen(shown), text)",
-        "        state.last := text",
+        "        state.prev := before, state.last := text",
         "    }",
         "}",
         "",

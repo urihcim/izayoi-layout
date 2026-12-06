@@ -74,9 +74,9 @@ izayoiKanaInput()
 ; 直前に打ったキー（A_PriorKey）が、状態を残したキーでなければ状態を捨てる
 izayoiState()
 {
-    static state := {pending: "", last: "", key: ""}
+    static state := {pending: "", last: "", prev: "", key: ""}
     if (state.key != "" and GetKeySC(A_PriorKey) != GetKeySC(state.key)) {
-        state.pending := "", state.last := "", state.key := ""
+        state.pending := "", state.last := "", state.prev := "", state.key := ""
     }
     return state
 }
@@ -306,6 +306,7 @@ izayoiKey(key)
             "を", "ふゅ"
         )
     )
+    static symbolRules := Map(), yoonHeads := ""
     state := izayoiState()
     state.key := key
     if (state.pending != "") {
@@ -326,13 +327,15 @@ izayoiKey(key)
     before := state.last
     if (text == "") {
         izayoiReplace(StrLen(shown), "")
-        state.last := ""
-    } else if (postfix.Has(text) and postfix[text].Has(before)) {
+        state.last := "", state.prev := ""
+    } else if (postfix.Has(text) and postfix[text].Has(before)
+            and !(symbolRules.Has(text) and symbolRules[text].Has(before)
+            and state.prev != "" and InStr(yoonHeads, state.prev))) {
         ; 置き換えた文字にはさらに後置シフトをかけない
         izayoiReplace(StrLen(shown) + StrLen(before), postfix[text][before])
-        state.last := ""
+        state.last := "", state.prev := ""
     } else {
         izayoiReplace(StrLen(shown), text)
-        state.last := text
+        state.prev := before, state.last := text
     }
 }
