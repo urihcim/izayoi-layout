@@ -216,3 +216,10 @@ def test_chart_update_replaces_between_markers():
     )
     with pytest.raises(ValueError, match="markers"):
         chart.update("no markers", "new")
+
+
+def test_ahk_sends_vu_as_katakana():
+    script = ahk.generate(load(Path(__file__).parent.parent / "layout" / "izayoi.toml"))
+    assert "ゔ" not in script
+    # the postfix rules keep matching the katakana output (ヴ＋ゃ → ヴぁ)
+    assert '"ヴ", "ヴぁ"' in script

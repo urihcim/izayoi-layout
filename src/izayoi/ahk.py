@@ -18,6 +18,10 @@ that left them.
 Digit keys that are postfix triggers (○ then 1 → ①) are hotkeys under a #HotIf
 that holds only right after an output with a rule for that digit, so they type
 digits as usual everywhere else.
+
+Kana that the IME cannot convert are sent as katakana (ゔ → ヴ). The replacement
+is applied to every string in the script, so the postfix rules still match the
+output they replace.
 """
 
 from __future__ import annotations
@@ -28,7 +32,12 @@ CONDITION = "izayoiCondition"
 DEFAULT_CONDITION = "izayoiKanaInput"
 
 
+# かなのまま送ると IME で変換できない文字は、カタカナで送る
+OUTPUT_KANA = str.maketrans({"ゔ": "ヴ"})
+
+
 def _str(s: str) -> str:
+    s = s.translate(OUTPUT_KANA)
     return '"' + s.replace("`", "``").replace('"', '`"') + '"'
 
 
