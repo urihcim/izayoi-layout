@@ -226,7 +226,7 @@ def _violations(layout, cfg) -> list[str]:
 
 def _same_finger_preferred(layout, preferred: list[str]) -> list[str]:
     """Preferred postfix outputs whose two-stroke ways of typing all use two keys of one finger."""
-    from .keyboard import KEY_INDEX, KEY_INFO
+    from .keyboard import INDEX_FINGERS, KEY_INDEX, KEY_INFO
 
     two: dict[str, list[str]] = {}
     for seq, (_, after) in layout.postfix_sequences().items():
@@ -234,11 +234,13 @@ def _same_finger_preferred(layout, preferred: list[str]) -> list[str]:
             two.setdefault(after, []).append(seq)
     out = []
     for after, seqs in two.items():
-        # The same key twice is fine; another key on the same finger is not.
+        # The same key twice is fine; another key on the same finger is not, except on the
+        # index fingers.
+        finger = {k: KEY_INFO[KEY_INDEX[k]].finger for seq in seqs for k in seq}
+        fingers = [(finger[s[0]], finger[s[1]]) for s in seqs]
         if all(
-            seq[0] != seq[1]
-            and KEY_INFO[KEY_INDEX[seq[0]]].finger == KEY_INFO[KEY_INDEX[seq[1]]].finger
-            for seq in seqs
+            seq[0] != seq[1] and a == b and a not in INDEX_FINGERS
+            for seq, (a, b) in zip(seqs, fingers, strict=True)
         ):
             out.append(f"{after} を同じ指の別のキーで打つ（{'・'.join(s.upper() for s in seqs)}）")
     return out

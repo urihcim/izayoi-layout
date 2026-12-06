@@ -184,3 +184,16 @@ def test_preferred_other_finger_violation():
     # draft-s25: へ on K+A, ゃ on Q, so ふぃ is A then Q (left pinky twice)
     problems = _violations(load(root / "candidates" / "draft-s25.toml"), cfg)
     assert "ふぃ を同じ指の別のキーで打つ（AQ）" in problems
+
+
+def test_preferred_other_finger_allows_index_finger():
+    from pathlib import Path
+
+    from izayoi.cli import _violations
+    from izayoi.layout import load
+
+    root = Path(__file__).parent.parent
+    cfg = load_config(root / "config" / "optimize.toml")
+    # draft-s34: ほ on K+T, ょ on R, so ふぇ is T then R (left index finger twice)
+    problems = _violations(load(root / "candidates" / "draft-s34.toml"), cfg)
+    assert not any("ふぇ" in p for p in problems)

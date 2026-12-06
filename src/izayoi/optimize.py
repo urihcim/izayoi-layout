@@ -12,7 +12,7 @@ import numpy as np
 
 from .constraints import ConstraintError, Constraints, aligned_slot, assign
 from .evaluate import Spec, UnitStats, composites_from_postfix, omission_composites
-from .keyboard import KEY_INDEX, KEY_INFO, CostModel
+from .keyboard import INDEX_FINGERS, KEY_INDEX, KEY_INFO, CostModel
 from .layout import (
     KEYS,
     ROWS,
@@ -362,8 +362,10 @@ class Annealer:
         if self.check_fingers:
             kb = self.key_only[pos[self.pair_src]]
             kt = self.key_only[pos[self.pair_trigger_unit]]
-            # The same key twice is fine; another key on the same finger is not.
-            same = (self.key_finger[kb] == self.key_finger[kt]) & (kb != kt)
+            # The same key twice is fine; another key on the same finger is not, except on the
+            # index fingers.
+            fb = self.key_finger[kb]
+            same = (fb == self.key_finger[kt]) & (kb != kt) & ~np.isin(fb, INDEX_FINGERS)
             preferred += int((self.pair_preferred & omitted & same).sum())
         for group in self.distinct:
             keys = self.key_only[pos[group]]

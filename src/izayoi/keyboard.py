@@ -27,6 +27,8 @@ N_KEYS = len(ALL_KEYS)
 
 # Fingers numbered 0..7 from left pinky to right pinky.
 COL_FINGER = (0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 7, 7)
+# The index fingers cover two columns each, so moving between their keys is easy.
+INDEX_FINGERS = (3, 4)
 # Finger 8 is the thumb, which is treated as belonging to neither hand.
 FINGER_NAMES = ("左小", "左薬", "左中", "左人", "右人", "右中", "右薬", "右小", "親指")
 
