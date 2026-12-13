@@ -104,6 +104,11 @@ def load_cost_model(path: str | Path) -> CostModel:
                 dx = abs((b.col + offset[b.row]) - (a.col + offset[a.row]))
                 cost += cramp * max(0.0, 1.0 - dx)
             bigram[i, j] = cost
+    # Extra cost of particular key pairs, on top of the rules above.
+    for pair, extra_cost in cfg.get("bigram_pairs", {}).items():
+        if len(pair) != 2 or any(k not in KEY_INDEX for k in pair):
+            raise ValueError(f"bigram_pairs: {pair!r} is not a pair of keys")
+        bigram[KEY_INDEX[pair[0]], KEY_INDEX[pair[1]]] += float(extra_cost)
     from .trigram import trigram_cost
 
     return CostModel(effort, bigram, trigram_cost(cfg.get("trigram", {})))
