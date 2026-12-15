@@ -164,6 +164,7 @@ def test_annealer_counts_preferred_postfix_without_omission():
     import random
 
     cfg = load_config(ROOT / "config" / "optimize.toml")
+    cfg.omit_preferred_fingers = False  # only the omission itself
     assert "ふぁ" in cfg.omit_preferred
     us = segment("ふぁいる、ふぃーるど\n", cfg.spec)
     plain = Annealer(dataclasses.replace(cfg, omit_preferred=[]), us, COST)
@@ -198,3 +199,20 @@ def test_stagger_cramp_penalizes_neighbouring_fingers(tmp_path):
     assert np.isclose(extra("d", "w"), 0.0)  # W moves away from D
     assert np.isclose(extra("f", "f"), 0.0)
     assert np.isclose(extra("d", "j"), 0.0)
+
+
+def test_bigram_pairs(tmp_path):
+    from izayoi.keyboard import KEY_INDEX, load_cost_model
+
+    root = Path(__file__).parent.parent
+    text = (root / "config" / "cost.toml").read_text("utf-8")
+    base = tmp_path / "base.toml"
+    base.write_text(
+        text.split("[bigram_pairs]")[0] + "[stagger]" + text.split("[stagger]")[1], "utf-8"
+    )
+    plain, extra = load_cost_model(base), load_cost_model(root / "config" / "cost.toml")
+    d, c, k = KEY_INDEX["d"], KEY_INDEX["c"], KEY_INDEX["k"]
+    assert extra.bigram[d, c] - plain.bigram[d, c] == 2.0
+    # only the given order
+    assert extra.bigram[c, d] == plain.bigram[c, d]
+    assert extra.bigram[k, d] == plain.bigram[k, d]
