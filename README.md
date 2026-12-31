@@ -125,6 +125,8 @@ izayoiCondition := () => imeOn() and myKanaMode()
 #Include izayoi.ahk
 ```
 
+キーを保留してから `izayoiKey("j")` のように自分で呼ぶスクリプトでは、前置シフトや後置シフトの状態を捨てる条件も、`izayoiStale` に関数を代入して差し替えられる。関数は状態を残したキーを受け取り、間に別のキーやクリックを挟んだときに真を返す。既定の `izayoiKeyInterrupted` は直前に押したキー（`A_PriorKey`）で判断するので、キーを保留すると、後から押したキーのために状態が消える。前置シフトの待機中かは `izayoiState().pending`（待っているキー。なければ空）でわかる。
+
 ### ほかの OS
 
 今は Windows（AutoHotkey）だけに対応している。Linux への対応は検討中（[設計仕様](docs/design.md) の「2.3 Linux（候補）」）。

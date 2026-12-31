@@ -58,6 +58,9 @@ def test_generate_ahk():
     assert "if !IsSet(izayoiCondition)\n    izayoiCondition := izayoiKanaInput\n" in script
     assert "izayoiKanaInput()\n{" in script
     assert "return (mode & 0x01) != 0" in script
+    # so may it replace the test for stale prefix / postfix state
+    assert "if !IsSet(izayoiStale)\n    izayoiStale := izayoiKeyInterrupted\n" in script
+    assert 'if (state.key != "" and izayoiStale(state.key)) {' in script
     # every used key, prefix keys included, is a single-key hotstring
     assert '::j::izayoiKey("j")' in script
     assert '::d::izayoiKey("d")' in script

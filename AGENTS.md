@@ -14,7 +14,7 @@
 - `src/izayoi/romaji.py`: 比較の基準にするローマ字入力。
 - `src/izayoi/targets.py`: 打鍵数の目標（`config/targets.toml`）を満たすかの確認。
 - `src/izayoi/chart.py`: README の配列表（Markdown）を生成する。`<!-- chart:begin ... -->` と `<!-- chart:end -->` の間を書き換える。
-- `src/izayoi/ahk.py`: AHK v2 のホットストリングを生成する。単独で実行でき、IME が ON でかな入力の間だけ有効になる。`#Include` する側は `izayoiCondition` で有効にする条件を差し替えられる。
+- `src/izayoi/ahk.py`: AHK v2 のホットストリングを生成する。単独で実行でき、IME が ON でかな入力の間だけ有効になる。`#Include` する側は `izayoiCondition` で有効にする条件を、`izayoiStale` で前置・後置シフトの状態を捨てる条件を差し替えられる。
 
 ## 配列の仕様
 

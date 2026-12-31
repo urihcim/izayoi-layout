@@ -11,6 +11,9 @@ InstallMouseHook
 ; 有効にする条件。#Include する側で関数を代入すれば差し替えられる（前でも後でもよい）
 if !IsSet(izayoiCondition)
     izayoiCondition := izayoiKanaInput
+; 前置・後置シフトの状態を捨てる条件。状態を残したキーを受け取る。同様に差し替えられる
+if !IsSet(izayoiStale)
+    izayoiStale := izayoiKeyInterrupted
 
 #HotIf izayoiCondition()
 #HotString *?CX
@@ -71,11 +74,17 @@ izayoiKanaInput()
     return (mode & 0x01) != 0
 }
 
-; 直前に打ったキー（A_PriorKey）が、状態を残したキーでなければ状態を捨てる
+; 直前に打ったキー（A_PriorKey）が、状態を残したキー key でないか
+izayoiKeyInterrupted(key)
+{
+    return GetKeySC(A_PriorKey) != GetKeySC(key)
+}
+
+; 前置・後置シフトの状態。izayoiStale が真を返せば捨てる
 izayoiState()
 {
     static state := {pending: "", last: "", prev: "", key: ""}
-    if (state.key != "" and GetKeySC(A_PriorKey) != GetKeySC(state.key)) {
+    if (state.key != "" and izayoiStale(state.key)) {
         state.pending := "", state.last := "", state.prev := "", state.key := ""
     }
     return state

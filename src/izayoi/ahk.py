@@ -4,6 +4,8 @@ The output is a standalone script: it is active only while the IME is on and in
 a kana (native) input mode, so the alphanumeric mode (e.g. toggled by Shift) is left alone.
 It can also be #Include'd from another script, which may replace the condition
 by assigning a function object to the global `izayoiCondition`.
+A script that holds keys back and calls izayoiKey() itself may also replace the
+test for stale state (`izayoiStale`), since A_PriorKey is then a later key.
 Every layout key is a `*?CX` hotstring (hotstrings do not fire while Ctrl / Alt
 is held), and kana are sent with SendEvent, replacing the preceding output with
 BackSpace for postfix rules.
@@ -35,6 +37,8 @@ from .layout import KEYS, RAW_TRIGGERS, SOLO, Layout
 
 CONDITION = "izayoiCondition"
 DEFAULT_CONDITION = "izayoiKanaInput"
+STALE = "izayoiStale"
+DEFAULT_STALE = "izayoiKeyInterrupted"
 
 
 SMALL_YOON = "ゃゅょ"
@@ -122,6 +126,9 @@ def generate(layout: Layout) -> str:
         "; 有効にする条件。#Include する側で関数を代入すれば差し替えられる（前でも後でもよい）",
         f"if !IsSet({CONDITION})",
         f"    {CONDITION} := {DEFAULT_CONDITION}",
+        "; 前置・後置シフトの状態を捨てる条件。状態を残したキーを受け取る。同様に差し替えられる",
+        f"if !IsSet({STALE})",
+        f"    {STALE} := {DEFAULT_STALE}",
         "",
         f"#HotIf {CONDITION}()",
         "#HotString *?CX",
@@ -159,11 +166,17 @@ def generate(layout: Layout) -> str:
         "    return (mode & 0x01) != 0",
         "}",
         "",
-        "; 直前に打ったキー（A_PriorKey）が、状態を残したキーでなければ状態を捨てる",
+        "; 直前に打ったキー（A_PriorKey）が、状態を残したキー key でないか",
+        f"{DEFAULT_STALE}(key)",
+        "{",
+        "    return GetKeySC(A_PriorKey) != GetKeySC(key)",
+        "}",
+        "",
+        "; 前置・後置シフトの状態。izayoiStale が真を返せば捨てる",
         "izayoiState()",
         "{",
         '    static state := {pending: "", last: "", prev: "", key: ""}',
-        '    if (state.key != "" and GetKeySC(A_PriorKey) != GetKeySC(state.key)) {',
+        f'    if (state.key != "" and {STALE}(state.key)) {{',
         '        state.pending := "", state.last := "", state.prev := "", state.key := ""',
         "    }",
         "    return state",
